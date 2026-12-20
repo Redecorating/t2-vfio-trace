@@ -43,10 +43,17 @@ def process_vfio_region_read(args):
 	else:
 		print(region)
 		panic
-for line in open(filename).readlines():
+
+fd = open(filename, "r")
+while True:
+	line = fd.readline()
+	if  not line:
+		break
 	line = line.strip()
-	if ("0000:04:00.1" not in line):
+	if "@" not in line: # TODO: handle multiline logs properly
 		continue
+	if ("0000:04:00.1" not in line):
+		pass #continue
 
 	cmd = line.split(":")[1].split(" ")[0]
 	pid, time = line.split(":")[0].split("@")
@@ -56,6 +63,8 @@ for line in open(filename).readlines():
 		process_vfio_region_write(args)
 	elif cmd == "vfio_region_read":
 		process_vfio_region_read(args)
+	elif "memory_region_ops" in cmd:
+		print(cmd, args)
 	else:
 		if DEBUG:
 			print("UNHANDLED", cmd, args)

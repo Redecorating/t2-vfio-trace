@@ -1,3 +1,5 @@
+import devmem
+
 cmd_log = []
 
 DEBUG_MB = False
@@ -25,12 +27,21 @@ bce_msg_types = {
 def decode_mb_msg(msg, is_reply):
 	msg_type = int.from_bytes(msg) >> 58
 	msg_val = int.from_bytes(msg) & 0x3FFFFFFFFFFFFFF
+	extra_data = None
 	try:
 		msg_type = bce_msg_types[msg_type]
 	except KeyError:
 		msg_type = hex(msg_type)
-	cmd_log.append((is_reply, msg_type, msg_val))
+
+	if msg_type in ("REGISTER_COMMAND_CQ", "REGISTER_COMMAND_SQ"):
+		extra_data = devmem.read_phys_mem(msg_val, 2+2+2+2+8+8)
+		print(f"qid: {int.from_bytes(extra_data[0:2])},",
+			  f"el_cnt: {int.from_bytes(extra_data[2:4])},",
+			  f"vector_or_cq: {int.from_bytes(extra_data[4:6])},",
+			  f"addr: {hex(int.from_bytes(extra_data[8:16]))},",
+			  f"len: {int.from_bytes(extra_data[16:24])}")
 	
+	cmd_log.append((is_reply, msg_type, msg_val, extra_data))
 	
 	return msg_type, hex(msg_val)
 
